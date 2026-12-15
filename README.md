@@ -123,6 +123,7 @@ API docs: `http://localhost:808N/swagger-ui.html` (8081 orders, 8082 inventory, 
 | New developer | [Run locally](docs/getting-started/run-locally.md) → [Architecture](docs/architecture/overview.md) → the README of the service you will touch |
 | Reviewer or interviewer | This page → [Project overview and scope](docs/project/overview.md) → [Architecture](docs/architecture/overview.md) → [Decisions](docs/architecture/adr/README.md) |
 | Contributor | [Contributing](docs/contributing/CONTRIBUTING.md) → [Coding standards](docs/contributing/coding-standards.md) |
+| Anyone continuing the project (including a new AI session) | [Handoff](docs/project/handoff.md): state, rules, conventions, traps, next steps |
 
 ## Repository layout
 
