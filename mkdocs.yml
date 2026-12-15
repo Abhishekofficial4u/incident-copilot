@@ -38,6 +38,7 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - Project overview and scope: project/overview.md
   - Getting started:
       - Prerequisites: getting-started/prerequisites.md
       - Run locally: getting-started/run-locally.md

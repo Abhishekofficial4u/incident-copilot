@@ -4,12 +4,15 @@ Incident Copilot finds the root cause of production incidents. It watches micros
 detects anomalies, correlates them with recent changes, and uses an AI agent to explain the
 cause with evidence. This site explains every part of it.
 
+New here? Read the [Project overview and scope](project/overview.md) first: the problem,
+who it is for, goals, success criteria, what is in and out of scope, and the main risks.
+
 ## Start here
 
 | You are | Path |
 | --- | --- |
 | **New developer** | [Prerequisites](getting-started/prerequisites.md) → [Run locally](getting-started/run-locally.md) → [Architecture](architecture/overview.md) → [Services](services/index.md) |
-| **Reviewer or interviewer** | [Architecture](architecture/overview.md) → [Decisions](architecture/adr/README.md) → [Progress](project/progress.md) |
+| **Reviewer or interviewer** | [Overview and scope](project/overview.md) → [Architecture](architecture/overview.md) → [Decisions](architecture/adr/README.md) → [Progress](project/progress.md) |
 | **Contributor** | [Contributing](contributing/CONTRIBUTING.md) → [Coding standards](contributing/coding-standards.md) → [Testing](contributing/testing.md) → [Docs style](contributing/docs-style-guide.md) |
 | **Looking up a term** | [Glossary](reference/glossary.md) |
 
