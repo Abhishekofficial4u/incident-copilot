@@ -1,0 +1,70 @@
+site_name: Incident Copilot
+site_description: AI-assisted incident detection and root-cause analysis
+repo_url: https://github.com/OWNER/incident-copilot   # replace OWNER after creating the repository
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - search.suggest
+    - content.code.copy
+  palette:
+    - scheme: default
+      toggle: { icon: material/brightness-7, name: Dark mode }
+    - scheme: slate
+      toggle: { icon: material/brightness-4, name: Light mode }
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tasklist:
+      custom_checkbox: true
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - Prerequisites: getting-started/prerequisites.md
+      - Run locally: getting-started/run-locally.md
+  - Architecture:
+      - Overview: architecture/overview.md
+      - Decisions (ADRs):
+          - Index: architecture/adr/README.md
+          - ADR-001 Kafka backbone: architecture/adr/ADR-001-kafka-event-backbone.md
+          - ADR-002 ClickHouse and Oracle: architecture/adr/ADR-002-clickhouse-and-oracle.md
+          - ADR-003 Statistics first: architecture/adr/ADR-003-statistics-first-llm-second.md
+          - ADR-004 Read-only agent: architecture/adr/ADR-004-read-only-agent-tools.md
+          - ADR-005 Monorepo: architecture/adr/ADR-005-monorepo-and-gradle.md
+          - ADR-006 Database per service: architecture/adr/ADR-006-database-per-service.md
+          - ADR-007 No calls in transactions: architecture/adr/ADR-007-service-call-outside-transactions.md
+  - Services:
+      - Overview: services/index.md
+      - order-svc: services/order-svc.md
+      - inventory-svc: services/inventory-svc.md
+  - Reference:
+      - Glossary: reference/glossary.md
+  - Contributing:
+      - How to contribute: contributing/CONTRIBUTING.md
+      - Coding standards: contributing/coding-standards.md
+      - Testing: contributing/testing.md
+      - Docs style guide: contributing/docs-style-guide.md
+      - Templates:
+          - Service README: doc-templates/service-readme.md
+          - ADR: doc-templates/adr.md
+          - Runbook: doc-templates/runbook.md
+  - Progress: project/progress.md

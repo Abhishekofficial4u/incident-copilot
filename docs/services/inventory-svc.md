@@ -1,0 +1,1 @@
+--8<-- "demo-services/inventory-svc/README.md"

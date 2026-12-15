@@ -1,0 +1,24 @@
+# Build output
+build/
+.gradle/
+out/
+bin/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docs site build
+site/
+
+# Local secrets (never commit)
+.env
+*.env.local

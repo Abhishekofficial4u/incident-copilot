@@ -1,0 +1,1 @@
+--8<-- "demo-services/order-svc/README.md"
