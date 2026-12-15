@@ -1,0 +1,1 @@
+--8<-- "demo-services/notify-svc/README.md"

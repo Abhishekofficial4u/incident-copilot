@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import dev.incidentcopilot.order.order.FailureCode;
 import dev.incidentcopilot.order.order.Order;
 import dev.incidentcopilot.order.order.OrderLine;
 import dev.incidentcopilot.order.order.OrderNotFoundException;
@@ -33,7 +34,7 @@ class OrderControllerTest {
     void confirmedOrderReturns201() throws Exception {
         Order order = new Order("c-1", List.of(new OrderLine("SKU-MOUSE", 1)));
         order.confirm(UUID.randomUUID());
-        when(service.placeOrder(eq("c-1"), any())).thenReturn(order);
+        when(service.placeOrder(eq("c-1"), any(), eq("tok_visa"))).thenReturn(order);
 
         mvc.perform(post("/api/v1/orders").contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isCreated())
@@ -43,8 +44,8 @@ class OrderControllerTest {
     @Test
     void rejectedOrderReturns409() throws Exception {
         Order order = new Order("c-1", List.of(new OrderLine("SKU-MOUSE", 1)));
-        order.reject("Not enough stock");
-        when(service.placeOrder(eq("c-1"), any())).thenReturn(order);
+        order.reject(FailureCode.OUT_OF_STOCK, "Not enough stock");
+        when(service.placeOrder(eq("c-1"), any(), eq("tok_visa"))).thenReturn(order);
 
         mvc.perform(post("/api/v1/orders").contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isConflict())
@@ -55,12 +56,33 @@ class OrderControllerTest {
     @Test
     void failedOrderReturns503() throws Exception {
         Order order = new Order("c-1", List.of(new OrderLine("SKU-MOUSE", 1)));
-        order.fail("timeout");
-        when(service.placeOrder(eq("c-1"), any())).thenReturn(order);
+        order.fail(FailureCode.PAYMENT_UNAVAILABLE, "timeout");
+        when(service.placeOrder(eq("c-1"), any(), eq("tok_visa"))).thenReturn(order);
 
         mvc.perform(post("/api/v1/orders").contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.orderId").value(order.getId().toString()));
+                .andExpect(jsonPath("$.orderId").value(order.getId().toString()))
+                .andExpect(jsonPath("$.failureCode").value("PAYMENT_UNAVAILABLE"))
+                .andExpect(jsonPath("$.type").value("https://incident-copilot.dev/problems/payment-unavailable"));
+    }
+
+    @Test
+    void declinedPaymentReturns402() throws Exception {
+        Order order = new Order("c-1", List.of(new OrderLine("SKU-MOUSE", 1)), "tok_decline");
+        order.reject(FailureCode.PAYMENT_DECLINED, "Payment declined: card_declined");
+        when(service.placeOrder(eq("c-1"), any(), eq("tok_decline"))).thenReturn(order);
+
+        mvc.perform(post("/api/v1/orders").contentType(MediaType.APPLICATION_JSON)
+                        .content(BODY.replace("}]}", "}],\"paymentMethod\":\"tok_decline\"}")))
+                .andExpect(status().isPaymentRequired())
+                .andExpect(jsonPath("$.failureCode").value("PAYMENT_DECLINED"));
+    }
+
+    @Test
+    void cardNumberAsPaymentMethodReturns400() throws Exception {
+        mvc.perform(post("/api/v1/orders").contentType(MediaType.APPLICATION_JSON)
+                        .content(BODY.replace("}]}", "}],\"paymentMethod\":\"4111111111111111\"}")))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

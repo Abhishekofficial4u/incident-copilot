@@ -1,0 +1,1 @@
+--8<-- "demo-services/payment-svc/README.md"

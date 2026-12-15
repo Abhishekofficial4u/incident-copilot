@@ -5,7 +5,7 @@ tests, metrics and known limits. They live next to the code and are included her
 
 | Service | Port | Owns | State |
 | --- | --- | --- | --- |
-| [order-svc](order-svc.md) | 8081 | Orders | Built (week 1) |
-| [inventory-svc](inventory-svc.md) | 8082 | Stock and reservations | Built (week 1) |
-| payment-svc | 8083 | Payments | Week 2 |
-| notify-svc | 8084 | Customer notifications | Week 2 |
+| [order-svc](order-svc.md) | 8081 | Orders, `orders.events` topic | Built (weeks 1–2) |
+| [inventory-svc](inventory-svc.md) | 8082 | Products, prices, stock and reservations | Built (weeks 1–2) |
+| [payment-svc](payment-svc.md) | 8083 | Payments | Built (week 2) |
+| [notify-svc](notify-svc.md) | 8084 | Customer notifications | Built (week 2) |

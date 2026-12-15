@@ -63,6 +63,61 @@ services:
       redpanda:
         condition: service_healthy
 
+  # One-shot job: creates the Kafka topics with the right partition counts, then exits.
+  # Safe to run again; existing topics are left alone.
+  topics-init:
+    image: redpandadata/redpanda:v24.2.7
+    container_name: ic-topics-init
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        for t in orders.events orders.events.DLT; do
+          rpk -X brokers=redpanda:9092 topic create "$$t" --partitions 3 --replicas 1 \
+            || rpk -X brokers=redpanda:9092 topic describe "$$t" > /dev/null
+        done
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    restart: "no"
+
+  # Receives traces from every service (OTLP on 4317 gRPC / 4318 HTTP) and forwards them to Jaeger.
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    container_name: ic-otel-collector
+    command: ["--config=/etc/otelcol/collector.yaml"]
+    volumes:
+      - ./infra/local/otel/collector.yaml:/etc/otelcol/collector.yaml:ro
+    ports:
+      - "4317:4317"     # OTLP gRPC
+      - "4318:4318"     # OTLP HTTP (the Java agent's default)
+      - "13133:13133"   # Collector health check
+    depends_on:
+      - jaeger
+
+  # Trace viewer: http://localhost:16686
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    container_name: ic-jaeger
+    ports:
+      - "16686:16686"   # Web UI
+
+  # Load generator. Not started by "up"; run it with: docker compose run --rm k6
+  k6:
+    image: grafana/k6:1.8.3
+    container_name: ic-k6
+    profiles: ["load"]
+    volumes:
+      - ./load/k6:/scripts:ro
+    environment:
+      BASE_URL: ${K6_BASE_URL:-http://host.docker.internal:8081}
+      INVENTORY_URL: ${K6_INVENTORY_URL:-http://host.docker.internal:8082}
+      RATE: ${RATE:-10}
+      DURATION: ${DURATION:-1m}
+      P95_MS: ${P95_MS:-800}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: ["run", "/scripts/order-load.js"]
+
 volumes:
   postgres-data:
   redpanda-data:

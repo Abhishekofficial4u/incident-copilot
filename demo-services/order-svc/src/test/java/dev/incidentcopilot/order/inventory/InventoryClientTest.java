@@ -41,9 +41,9 @@ class InventoryClientTest {
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(jsonPath("$.orderId").value("o-1"))
                 .andExpect(jsonPath("$.lines[0].sku").value("SKU-WEBCAM"))
-                .andRespond(withSuccess("{\"id\":\"" + id + "\",\"status\":\"ACTIVE\"}", MediaType.APPLICATION_JSON));
+                .andRespond(withSuccess("{\"id\":\"" + id + "\",\"status\":\"ACTIVE\",\"totalCents\":899}", MediaType.APPLICATION_JSON));
 
-        assertThat(client.reserve("o-1", lines)).isEqualTo(id);
+        assertThat(client.reserve("o-1", lines)).isEqualTo(new Reservation(id, 899));
         server.verify();
     }
 

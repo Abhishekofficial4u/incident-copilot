@@ -47,4 +47,4 @@ springdoc:
 
 logging:
   pattern:
-    correlation: "[${spring.application.name:},%X{traceId:-},%X{spanId:-}] "
+    correlation: "[${spring.application.name:},%X{trace_id:-},%X{span_id:-}] "

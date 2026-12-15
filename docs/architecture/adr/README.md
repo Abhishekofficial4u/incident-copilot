@@ -13,3 +13,5 @@ ADR supersedes an old one. Template: [ADR template](../../doc-templates/adr.md).
 | [ADR-005](ADR-005-monorepo-and-gradle.md) | One monorepo, one Gradle build | Accepted |
 | [ADR-006](ADR-006-database-per-service.md) | Database per demo service: PostgreSQL + Flyway | Accepted |
 | [ADR-007](ADR-007-service-call-outside-transactions.md) | No remote calls inside database transactions | Accepted |
+| [ADR-008](ADR-008-opentelemetry-java-agent.md) | Trace with the OpenTelemetry Java agent and a Collector | Accepted |
+| [ADR-009](ADR-009-events-after-commit-without-outbox.md) | Publish order events after commit, without an outbox (for now) | Accepted |

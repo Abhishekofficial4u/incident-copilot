@@ -31,7 +31,7 @@ class ReservationServiceTest {
     @BeforeEach
     void setUp() {
         service = new ReservationService(items, reservations);
-        keyboard = new InventoryItem("SKU-KEYBOARD", "Keyboard", 10);
+        keyboard = new InventoryItem("SKU-KEYBOARD", "Keyboard", 10, 7999);
     }
 
     @Test
@@ -45,6 +45,8 @@ class ReservationServiceTest {
         assertThat(r.getStatus()).isEqualTo(ReservationStatus.ACTIVE);
         assertThat(keyboard.getAvailable()).isEqualTo(7);
         assertThat(keyboard.getReserved()).isEqualTo(3);
+        assertThat(r.getTotalCents()).isEqualTo(3 * 7999);
+        assertThat(r.getLines().get(0).getUnitPriceCents()).isEqualTo(7999);
     }
 
     @Test

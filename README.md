@@ -5,8 +5,8 @@ minutes, not hours.** It watches a set of microservices, detects when something 
 the failure to the change that most likely caused it, and has an AI agent explain the root
 cause with evidence. It then posts the report to Slack and Jira.
 
-> **Status: week 1 of 14.** The first two demo services and the local infrastructure are built
-> and tested. See [project progress](docs/project/progress.md). Each finished week is tagged
+> **Status: week 2 of 14.** All four demo services are built and tested, talk over HTTP and
+> Kafka, and are traced end to end with OpenTelemetry. See [project progress](docs/project/progress.md). Each finished week is tagged
 > `week-NN`.
 
 ## The problem
@@ -72,11 +72,12 @@ Full goals, users, success criteria, scope, assumptions and risks:
 | Layer | Technology | Status |
 | --- | --- | --- |
 | Services | Java 21, Spring Boot 3.5, Spring Data JPA, Flyway, PostgreSQL 16 | Built |
-| Event bus | Kafka (Redpanda locally, Amazon MSK in cloud) | Running locally |
+| Event bus | Kafka (Redpanda locally, Amazon MSK in cloud), Spring Kafka | Built (order events, dead-letter topic) |
 | API and errors | REST, OpenAPI (springdoc), RFC 9457 problem details | Built |
 | Metrics and health | Micrometer, Prometheus, Spring Boot Actuator | Built |
-| Testing | JUnit 5, Mockito, Testcontainers, k6, Chaos Mesh | Unit + integration built |
-| Telemetry | OpenTelemetry, Apache Flink, ClickHouse, Grafana | Weeks 2–5 |
+| Testing | JUnit 5, Mockito, Testcontainers, k6, Chaos Mesh | Unit, integration and load built |
+| Tracing | OpenTelemetry Java agent and Collector, Jaeger (local viewer) | Built |
+| Telemetry | Apache Flink, ClickHouse, Grafana | Weeks 3–5 |
 | ML | Python, FastAPI, scikit-learn (Isolation Forest), Drain3 | Week 6 |
 | Knowledge store | Oracle Database 23ai (AI Vector Search), OCI Autonomous Database | Week 7 |
 | Workflow | Temporal | Week 7 |
@@ -91,24 +92,29 @@ Full goals, users, success criteria, scope, assumptions and risks:
 | Part | State | Where |
 | --- | --- | --- |
 | `inventory-svc`: stock levels, reserve and release stock | Done, tested | [`demo-services/inventory-svc`](demo-services/inventory-svc/README.md) |
-| `order-svc`: place orders, reserve stock in inventory-svc | Done, tested | [`demo-services/order-svc`](demo-services/order-svc/README.md) |
-| Local infrastructure: Postgres, Redpanda (Kafka), Redpanda Console | Done | [`docker-compose.yml`](docker-compose.yml) |
+| `order-svc`: place orders, reserve stock, charge payment, publish `OrderConfirmed` | Done, tested | [`demo-services/order-svc`](demo-services/order-svc/README.md) |
+| `payment-svc`: idempotent payment authorization, simulated card gateway | Done, tested | [`demo-services/payment-svc`](demo-services/payment-svc/README.md) |
+| `notify-svc`: Kafka consumer, one notification per event, dead-letter topic | Done, tested | [`demo-services/notify-svc`](demo-services/notify-svc/README.md) |
+| Tracing: one trace per order across all services and Kafka (Jaeger) | Done | [Tracing and load testing](docs/getting-started/tracing-and-load.md) |
+| k6 load test with a realistic order mix | Done | [`load/k6`](load/k6/order-load.js) |
+| Local infrastructure: Postgres, Redpanda, Console, OTel Collector, Jaeger | Done | [`docker-compose.yml`](docker-compose.yml) |
 | Documentation site, ADRs, templates, CI | Done | [`docs/`](docs/index.md) |
-| Telemetry, detection, incidents, AI agent, dashboard | Planned (weeks 2–14) | [Roadmap](docs/project/progress.md) |
+| Telemetry store, detection, incidents, AI agent, dashboard | Planned (weeks 3–14) | [Roadmap](docs/project/progress.md) |
 
 ## Quick start
 
 Needs JDK 21 and Docker Desktop. Full guide: [Run locally](docs/getting-started/run-locally.md).
 
 ```bash
-docker compose up -d --wait                       # Postgres + Redpanda
-./gradlew :demo-services:inventory-svc:bootRun    # terminal 1, port 8082
-./gradlew :demo-services:order-svc:bootRun        # terminal 2, port 8081
-bash scripts/smoke-test.sh                        # places orders end to end
+docker compose up -d --wait        # Postgres, Redpanda, Collector, Jaeger
+bash scripts/run-local.sh          # all four services, with tracing (Windows: .\scripts\run-local.ps1)
+bash scripts/smoke-test.sh         # every order outcome, end to end
+docker compose run --rm k6         # one minute of steady order traffic
 ```
 
-API docs while running: <http://localhost:8081/swagger-ui.html> (orders) and
-<http://localhost:8082/swagger-ui.html> (inventory).
+Then open Jaeger at <http://localhost:16686> to follow an order across the services.
+API docs: `http://localhost:808N/swagger-ui.html` (8081 orders, 8082 inventory, 8083 payments,
+8084 notifications).
 
 ## Where to start reading
 
@@ -122,11 +128,14 @@ API docs while running: <http://localhost:8081/swagger-ui.html> (orders) and
 
 ```text
 demo-services/     Services the copilot watches (Java 21, Spring Boot 3.5)
-  order-svc/         Orders; calls inventory-svc
-  inventory-svc/     Stock levels and reservations
-infra/local/       Init scripts for local containers
+  order-svc/         Orders; calls inventory-svc and payment-svc, publishes order events
+  inventory-svc/     Products, prices, stock levels and reservations
+  payment-svc/       Payment authorization (simulated card gateway)
+  notify-svc/        Customer notifications from Kafka events
+infra/local/       Config for local containers (Postgres init, OpenTelemetry Collector)
+load/k6/           Load test scripts
 docs/              Documentation site (MkDocs): overview, architecture, ADRs, services, guides
-scripts/           Developer scripts (smoke tests)
+scripts/           Developer scripts (run, stop, smoke tests)
 .github/           CI workflow and pull request template
 ```
 

@@ -30,6 +30,10 @@ public class InventoryItem {
     @Column(name = "reserved_qty", nullable = false)
     private int reserved;
 
+    /** Price of one unit in the smallest currency unit (cents), so no floating-point rounding. */
+    @Column(name = "price_cents", nullable = false)
+    private long priceCents;
+
     /** Optimistic-lock version; guards against lost updates outside locked reads. */
     @Version
     private long version;
@@ -46,9 +50,22 @@ public class InventoryItem {
      * @param available units available to sell
      */
     public InventoryItem(String sku, String name, int available) {
+        this(sku, name, available, 0);
+    }
+
+    /**
+     * Creates a stock record with a price.
+     *
+     * @param sku        product identifier
+     * @param name       human-readable product name
+     * @param available  units available to sell
+     * @param priceCents price of one unit in cents
+     */
+    public InventoryItem(String sku, String name, int available, long priceCents) {
         this.sku = sku;
         this.name = name;
         this.available = available;
+        this.priceCents = priceCents;
     }
 
     /**
@@ -63,6 +80,18 @@ public class InventoryItem {
         }
         available -= quantity;
         reserved += quantity;
+    }
+
+    /**
+     * Adds newly received units to available stock.
+     *
+     * @param quantity units received, greater than zero
+     */
+    public void restock(int quantity) {
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("quantity must be positive");
+        }
+        available += quantity;
     }
 
     /**
@@ -89,6 +118,11 @@ public class InventoryItem {
     /** @return units available to sell */
     public int getAvailable() {
         return available;
+    }
+
+    /** @return price of one unit in cents */
+    public long getPriceCents() {
+        return priceCents;
     }
 
     /** @return units held for open reservations */

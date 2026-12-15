@@ -25,11 +25,34 @@ spring:
     problemdetails:
       enabled: true
 
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:19092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        # Fail fast if Kafka is down instead of blocking the order request for 60s.
+        max.block.ms: 2000
+        delivery.timeout.ms: 10000
+        request.timeout.ms: 5000
+
+orders:
+  events-topic: ${ORDERS_EVENTS_TOPIC:orders.events}
+
 inventory:
   client:
     base-url: ${INVENTORY_URL:http://localhost:8082}
     connect-timeout: ${INVENTORY_CONNECT_TIMEOUT:1s}
     read-timeout: ${INVENTORY_READ_TIMEOUT:2s}
+
+payment:
+  client:
+    base-url: ${PAYMENT_URL:http://localhost:8083}
+    connect-timeout: ${PAYMENT_CONNECT_TIMEOUT:1s}
+    read-timeout: ${PAYMENT_READ_TIMEOUT:3s}
+    currency: ${CURRENCY:USD}
 
 management:
   endpoints:
@@ -54,4 +77,4 @@ springdoc:
 
 logging:
   pattern:
-    correlation: "[${spring.application.name:},%X{traceId:-},%X{spanId:-}] "
+    correlation: "[${spring.application.name:},%X{trace_id:-},%X{span_id:-}] "

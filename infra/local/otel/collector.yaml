@@ -1,0 +1,43 @@
+# OpenTelemetry Collector for local development.
+# Services send traces here (OTLP); the Collector batches them and forwards to Jaeger.
+# Week 3 adds metrics and logs pipelines that write to ClickHouse.
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  # Protects the Collector from running out of memory under a burst of telemetry.
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 400
+    spike_limit_mib: 100
+  # Sends spans in batches instead of one by one.
+  batch:
+    timeout: 2s
+    send_batch_size: 1024
+
+exporters:
+  otlp/jaeger:
+    endpoint: jaeger:4317
+    tls:
+      insecure: true
+  # Prints a one-line summary per batch to the Collector's own log; handy to confirm data arrives.
+  debug:
+    verbosity: basic
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp/jaeger, debug]

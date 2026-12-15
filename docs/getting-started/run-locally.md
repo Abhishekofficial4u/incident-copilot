@@ -1,7 +1,8 @@
 # Run locally
 
-By the end of this page you will have both demo services running against a real database and
-will have placed confirmed, rejected and failed orders. Allow about 15 minutes the first time.
+By the end of this page you will have all four demo services running against real
+infrastructure, and will have placed confirmed, rejected and failed orders. Allow about
+20 minutes the first time (Docker images and Gradle dependencies download once).
 
 ## 1. Start the infrastructure
 
@@ -11,8 +12,17 @@ Start Docker Desktop first, then from the repository root:
 docker compose up -d --wait
 ```
 
-This starts Postgres (with one database per service), Redpanda and Redpanda Console.
-`--wait` returns once every container reports healthy. Check with `docker compose ps`.
+| Container | What it is | Address |
+| --- | --- | --- |
+| `ic-postgres` | Postgres, one database per service | `localhost:5432` |
+| `ic-redpanda` | Kafka-compatible broker | `localhost:19092` |
+| `ic-redpanda-console` | Web UI for topics, messages and consumer groups | <http://localhost:8080> |
+| `ic-topics-init` | One-shot job that creates the Kafka topics, then exits | |
+| `ic-otel-collector` | Receives traces from the services (OTLP) | `localhost:4317` / `4318` |
+| `ic-jaeger` | Trace viewer | <http://localhost:16686> |
+
+`--wait` returns once every container is healthy (or, for `topics-init`, finished).
+Check with `docker compose ps`.
 
 ## 2. Build and test
 
@@ -22,34 +32,39 @@ This starts Postgres (with one database per service), Redpanda and Redpanda Cons
 ```
 
 This compiles, runs every test and builds Javadoc. With Docker running, the integration
-tests start their own throwaway Postgres; without Docker they are skipped, not failed.
+tests start their own throwaway Postgres and Redpanda; without Docker they are skipped, not failed.
 
 ## 3. Run the services
 
-Use two terminals. Start inventory first, because order-svc calls it.
+One command builds the jars, downloads the OpenTelemetry Java agent and starts all four
+services in the background, each with tracing:
 
 ```bash
-./gradlew :demo-services:inventory-svc:bootRun   # http://localhost:8082
-./gradlew :demo-services:order-svc:bootRun       # http://localhost:8081
+bash scripts/run-local.sh            # macOS, Linux, Git Bash
+.\scripts\run-local.ps1              # Windows PowerShell
 ```
 
-On first start each service runs its Flyway migrations. inventory-svc also loads a demo
-catalogue of five products (see `V2__seed_demo_items.sql`).
+It waits until each service reports ready. Logs go to `build/run/<service>.log`.
+Stop them with `bash scripts/stop-local.sh` or `.\scripts\stop-local.ps1`; add service names
+(for example `payment-svc`) to stop only those.
 
-Check both are healthy:
+| Service | Port | Swagger UI |
+| --- | --- | --- |
+| order-svc | 8081 | <http://localhost:8081/swagger-ui.html> |
+| inventory-svc | 8082 | <http://localhost:8082/swagger-ui.html> |
+| payment-svc | 8083 | <http://localhost:8083/swagger-ui.html> |
+| notify-svc | 8084 | <http://localhost:8084/swagger-ui.html> |
 
-```bash
-curl http://localhost:8082/actuator/health
-curl http://localhost:8081/actuator/health
-```
+To work on one service, run just that one with `./gradlew :demo-services:<name>:bootRun`
+(no tracing agent attached).
 
 ## 4. Place orders
 
-Run the smoke test, which exercises all three outcomes:
+Run the smoke test, which exercises every outcome and checks the notification arrives:
 
 ```bash
 bash scripts/smoke-test.sh                 # macOS, Linux, Git Bash
-pwsh scripts/smoke-test.ps1                # Windows PowerShell
+.\scripts\smoke-test.ps1                   # Windows PowerShell
 ```
 
 Or by hand:
@@ -62,27 +77,28 @@ curl -i -X POST http://localhost:8081/api/v1/orders \
 
 | What you send | What you get | Why |
 | --- | --- | --- |
-| Products in stock | `201 Created`, status `CONFIRMED` | Stock reserved in inventory-svc |
-| 6 x `SKU-WEBCAM` (only 5 in stock) | `409 Conflict`, status `REJECTED` | A business "no", not a failure |
-| Any order while inventory-svc is stopped | `503 Service Unavailable`, status `FAILED` | A system failure: the kind the copilot will detect |
+| Products in stock | `201 Created`, `CONFIRMED` | Stock reserved, payment authorized, event published |
+| 6 x `SKU-WEBCAM` (only 5 in stock) | `409 Conflict`, `REJECTED`, `OUT_OF_STOCK` | A business "no", not a failure |
+| `"paymentMethod":"tok_decline"` | `402 Payment Required`, `REJECTED`, `PAYMENT_DECLINED` | Card declined; the stock is released again |
+| Any order while inventory-svc or payment-svc is stopped | `503`, `FAILED` | A system failure: the kind the copilot will detect |
 
-Try the last row: stop inventory-svc (Ctrl+C) and send an order. This is the first
-failure scenario the copilot will learn to diagnose.
+A confirmed order also produces an email notification (simulated):
 
-## 5. Explore
+```bash
+curl "http://localhost:8084/api/v1/notifications?customerId=c-1"
+```
 
-| URL | What |
-| --- | --- |
-| <http://localhost:8081/swagger-ui.html> | order-svc API, try requests in the browser |
-| <http://localhost:8082/swagger-ui.html> | inventory-svc API |
-| <http://localhost:8081/actuator/prometheus> | Metrics the copilot will read (latency, errors) |
-| <http://localhost:8080> | Redpanda Console (topics arrive in week 3) |
+## 5. See it in traces and under load
+
+[Tracing and load testing](tracing-and-load.md) shows how to follow one order across all four
+services in Jaeger and how to send steady traffic with k6.
 
 ## Stop and clean up
 
 ```bash
-docker compose down       # stop, keep data
-docker compose down -v    # stop and delete all data (fresh start)
+bash scripts/stop-local.sh  # stop the services
+docker compose down         # stop infrastructure, keep data
+docker compose down -v      # stop and delete all data (fresh start)
 ```
 
 ## Troubleshooting
@@ -90,8 +106,11 @@ docker compose down -v    # stop and delete all data (fresh start)
 | Symptom | Fix |
 | --- | --- |
 | `Connection to localhost:5432 refused` | Docker is not running or Postgres is not healthy: `docker compose ps` |
-| `database "orders" does not exist` | The volume was created before the init script existed: `docker compose down -v`, then up again |
+| `database "payments" does not exist` (or `notifications`, `orders`) | The Postgres volume is older than the init script. Either `docker compose down -v` and up again (deletes data), or create it: `docker compose exec postgres psql -U copilot -d postgres -c "CREATE DATABASE payments OWNER copilot"` |
 | `Port 8081 already in use` | Another process uses it; stop it or set `PORT=8091` |
 | Gradle says no Java 21 toolchain | Set `JAVA_HOME` to a JDK 21 (see [Prerequisites](prerequisites.md)) |
 | Integration tests are *skipped* although Docker is running | Testcontainers cannot reach Docker. Run `./gradlew test --info` and look for `Could not find a valid Docker environment`. With Docker Engine 29+, Testcontainers must be 1.21.4 or newer (pinned in the root `build.gradle.kts`) |
-| Every order returns 503 | inventory-svc is not running, or `INVENTORY_URL` points to the wrong place |
+| Every order returns 503 | A dependency is not running, or `INVENTORY_URL` / `PAYMENT_URL` points to the wrong place. The `detail` field says which |
+| Orders succeed but no notification arrives | notify-svc is not running, or Kafka is unreachable: look for `Failed to publish OrderConfirmed` in `build/run/order-svc.log` |
+| `orders.events` has 1 partition instead of 3 | A service created it before `topics-init` ran. Delete it in Redpanda Console and run `docker compose up topics-init` |
+| No traces in Jaeger | Services were started without the agent (`bootRun`), or the Collector is down: `curl localhost:13133` should return 200 |

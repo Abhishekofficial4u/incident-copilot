@@ -35,6 +35,7 @@ class InventoryIntegrationTest {
 
         var created = http.postForEntity("/api/v1/reservations", body, ReservationResponse.class);
         assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(created.getBody().totalCents()).isEqualTo(2 * 24999);
         assertThat(stock("SKU-MONITOR").available()).isEqualTo(118);
 
         var retried = http.postForEntity("/api/v1/reservations", body, ReservationResponse.class);

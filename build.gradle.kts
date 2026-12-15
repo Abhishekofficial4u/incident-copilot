@@ -9,6 +9,8 @@ plugins {
 val springServices = listOf(
     ":demo-services:inventory-svc",
     ":demo-services:order-svc",
+    ":demo-services:payment-svc",
+    ":demo-services:notify-svc",
 )
 
 configure(springServices.map { project(it) }) {
@@ -62,3 +64,22 @@ configure(springServices.map { project(it) }) {
     }
     tasks.named("check") { dependsOn("javadoc") }
 }
+
+// OpenTelemetry Java agent: instruments HTTP, JDBC and Kafka in every service without code
+// changes and sends traces to the Collector. ./gradlew otelAgent copies it to build/otel/.
+repositories { mavenCentral() }
+
+val otelAgent: Configuration by configurations.creating
+
+dependencies {
+    otelAgent("io.opentelemetry.javaagent:opentelemetry-javaagent:2.34.0")
+}
+
+tasks.register<Copy>("otelAgent") {
+    description = "Copies the OpenTelemetry Java agent to build/otel/opentelemetry-javaagent.jar."
+    group = "observability"
+    from(otelAgent)
+    into(layout.buildDirectory.dir("otel"))
+    rename { "opentelemetry-javaagent.jar" }
+}
+

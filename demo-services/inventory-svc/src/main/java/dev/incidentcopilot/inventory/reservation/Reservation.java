@@ -87,4 +87,9 @@ public class Reservation {
     public List<ReservationLine> getLines() {
         return List.copyOf(lines);
     }
+
+    /** @return sum of all line totals, in cents; what the customer will be charged */
+    public long getTotalCents() {
+        return lines.stream().mapToLong(ReservationLine::getLineTotalCents).sum();
+    }
 }

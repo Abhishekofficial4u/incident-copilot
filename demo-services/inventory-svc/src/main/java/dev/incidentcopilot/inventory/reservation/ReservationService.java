@@ -3,6 +3,7 @@ package dev.incidentcopilot.inventory.reservation;
 import dev.incidentcopilot.inventory.item.InventoryItem;
 import dev.incidentcopilot.inventory.item.InventoryItemRepository;
 import dev.incidentcopilot.inventory.item.ItemNotFoundException;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -51,16 +52,18 @@ public class ReservationService {
         }
 
         // Lock rows in a fixed order (by SKU) so two orders with the same products
-        // cannot deadlock each other.
+        // cannot deadlock each other. Each line records the price at this moment.
+        List<ReservationLine> priced = new ArrayList<>();
         lines.stream()
                 .sorted(Comparator.comparing(ReservationLine::getSku))
                 .forEach(line -> {
                     InventoryItem item = items.findBySkuForUpdate(line.getSku())
                             .orElseThrow(() -> new ItemNotFoundException(line.getSku()));
                     item.reserve(line.getQuantity());
+                    priced.add(new ReservationLine(line.getSku(), line.getQuantity(), item.getPriceCents()));
                 });
 
-        Reservation saved = reservations.save(new Reservation(orderId, lines));
+        Reservation saved = reservations.save(new Reservation(orderId, priced));
         log.info("Reserved stock for order {} as reservation {}", orderId, saved.getId());
         return saved;
     }

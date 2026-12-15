@@ -37,11 +37,11 @@ public class InventoryClient {
      *
      * @param orderId order to reserve for
      * @param lines   products and quantities
-     * @return the reservation id
+     * @return the reservation id and total price
      * @throws StockUnavailableException     if stock is short or a product is unknown
      * @throws InventoryUnavailableException if inventory-svc times out, is down, or errors
      */
-    public UUID reserve(String orderId, List<OrderLine> lines) {
+    public Reservation reserve(String orderId, List<OrderLine> lines) {
         var body = new ReserveRequest(orderId,
                 lines.stream().map(l -> new ReserveRequest.Line(l.getSku(), l.getQuantity())).toList());
         try {
@@ -58,9 +58,23 @@ public class InventoryClient {
             if (result == null || result.id() == null) {
                 throw new InventoryUnavailableException("inventory-svc returned an empty reservation", null);
             }
-            return result.id();
+            return new Reservation(result.id(), result.totalCents());
         } catch (RestClientException e) {
             throw new InventoryUnavailableException("inventory-svc call failed: " + describe(e), e);
+        }
+    }
+
+    /**
+     * Returns a reservation's stock, for example when payment fails. Safe to repeat.
+     *
+     * @param reservationId the reservation to release
+     * @throws InventoryUnavailableException if inventory-svc cannot be reached
+     */
+    public void release(UUID reservationId) {
+        try {
+            http.delete().uri("/api/v1/reservations/{id}", reservationId).retrieve().toBodilessEntity();
+        } catch (RestClientException e) {
+            throw new InventoryUnavailableException("inventory-svc release failed: " + describe(e), e);
         }
     }
 
@@ -87,6 +101,6 @@ public class InventoryClient {
     }
 
     /** The part of inventory-svc's response this service needs. */
-    record ReservationResult(UUID id, String status) {
+    record ReservationResult(UUID id, String status, long totalCents) {
     }
 }

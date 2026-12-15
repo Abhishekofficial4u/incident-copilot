@@ -42,6 +42,7 @@ nav:
   - Getting started:
       - Prerequisites: getting-started/prerequisites.md
       - Run locally: getting-started/run-locally.md
+      - Tracing and load testing: getting-started/tracing-and-load.md
   - Architecture:
       - Overview: architecture/overview.md
       - Decisions (ADRs):
@@ -53,11 +54,16 @@ nav:
           - ADR-005 Monorepo: architecture/adr/ADR-005-monorepo-and-gradle.md
           - ADR-006 Database per service: architecture/adr/ADR-006-database-per-service.md
           - ADR-007 No calls in transactions: architecture/adr/ADR-007-service-call-outside-transactions.md
+          - ADR-008 OpenTelemetry agent: architecture/adr/ADR-008-opentelemetry-java-agent.md
+          - ADR-009 Events without outbox: architecture/adr/ADR-009-events-after-commit-without-outbox.md
   - Services:
       - Overview: services/index.md
       - order-svc: services/order-svc.md
       - inventory-svc: services/inventory-svc.md
+      - payment-svc: services/payment-svc.md
+      - notify-svc: services/notify-svc.md
   - Reference:
+      - Events (Kafka topics): reference/events.md
       - Glossary: reference/glossary.md
   - Contributing:
       - How to contribute: contributing/CONTRIBUTING.md
