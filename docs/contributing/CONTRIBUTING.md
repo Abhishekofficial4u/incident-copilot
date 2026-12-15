@@ -34,3 +34,20 @@ A change is done only when all of these are true:
 | A decision | `docs/architecture/adr/` and the ADR index |
 | A term | [Glossary](../reference/glossary.md) |
 | A how-to for running or operating | `docs/getting-started/` or `docs/operations/` |
+
+## Weekly releases
+
+Each finished roadmap week is published to GitHub as one tagged release point, so progress can
+be followed week by week.
+
+1. Check the week is complete: `./gradlew build` passes with Docker running (no skipped
+   integration tests), and `mkdocs build --strict` passes.
+2. Update [Progress](../project/progress.md): mark the week done and list what it delivered.
+3. Commit with a Conventional Commit message, for example
+   `feat: week 2 - payment-svc, notify-svc, OpenTelemetry`.
+4. Tag the commit `week-NN` (two digits): `git tag -a week-02 -m "Week 2: ..."`.
+5. Push the branch and the tag: `git push origin main --follow-tags`.
+6. Check that CI on GitHub is green for that commit.
+
+Tags: `week-01`, `week-02`, … Check out any tag to see the project exactly as it was at the
+end of that week.

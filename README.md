@@ -6,7 +6,7 @@ agent explain the root cause with evidence, then posts the report to Slack and J
 
 > **Status: week 1 of 14.** The two first demo services (`order-svc`, `inventory-svc`) and the
 > local infrastructure are built. Telemetry, detection and the AI agent come next.
-> See [project progress](docs/project/progress.md).
+> See [project progress](docs/project/progress.md). Each finished week is tagged `week-NN`.
 
 ## What works today
 

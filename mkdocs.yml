@@ -1,6 +1,6 @@
 site_name: Incident Copilot
 site_description: AI-assisted incident detection and root-cause analysis
-repo_url: https://github.com/OWNER/incident-copilot   # replace OWNER after creating the repository
+repo_url: https://github.com/Abhishekofficial4u/incident-copilot
 edit_uri: edit/main/docs/
 
 theme:
